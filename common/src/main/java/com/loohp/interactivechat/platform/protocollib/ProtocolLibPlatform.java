@@ -71,6 +71,9 @@ public class ProtocolLibPlatform implements ProtocolPlatform<PacketEvent, Packet
         if (!(handle instanceof PacketContainer)) {
             throw new IllegalArgumentException("packet belongs to another platform " + handle.getClass());
         }
+        if (!filtered) {
+            ProtocolLibOutMessagePacketInterceptor.markHandled(((PacketContainer) handle).getHandle());
+        }
         protocolManager.sendServerPacket(player, (PacketContainer) handle, filtered);
     }
 

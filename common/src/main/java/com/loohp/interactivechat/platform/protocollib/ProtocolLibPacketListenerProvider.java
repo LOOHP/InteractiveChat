@@ -155,9 +155,11 @@ public class ProtocolLibPacketListenerProvider implements PlatformPacketListener
         platform.getProtocolManager().addPacketListener(new PacketAdapter(params) {
             @Override
             public void onPacketSending(PacketEvent event) {
+                ProtocolLibOutMessagePacketInterceptor.markHandled(event.getPacket().getHandle());
                 MessagePacketHandler<PacketEvent, PacketContainer> handler = ProtocolLibOutMessagePacketHelper.PACKET_HANDLERS.get(event.getPacketType());
                 listener.handle(new ProtocolLibPacketEvent<>(event, packet -> new ProtocolLibPlayServerUnifiedChatMessagePacket(packet, handler)));
             }
         });
+        ProtocolLibOutMessagePacketInterceptor.register(listener);
     }
 }

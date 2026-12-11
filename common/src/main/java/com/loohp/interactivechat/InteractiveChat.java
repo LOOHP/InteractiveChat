@@ -387,13 +387,15 @@ public class InteractiveChat extends JavaPlugin {
 
     public static void closeInventoryViews(Inventory inventory) {
         for (Player player : Bukkit.getOnlinePlayers()) {
-            Inventory topInventory = player.getOpenInventory().getTopInventory();
-            if (topInventory.equals(inventory)) {
-                player.closeInventory();
-                if (InteractiveChat.viewingInv1.remove(player.getUniqueId()) != null) {
-                    InventoryUtils.restorePlayerInventory(player);
+            Scheduler.runTask(plugin, () -> {
+                Inventory topInventory = player.getOpenInventory().getTopInventory();
+                if (topInventory.equals(inventory)) {
+                    player.closeInventory();
+                    if (InteractiveChat.viewingInv1.remove(player.getUniqueId()) != null) {
+                        InventoryUtils.restorePlayerInventory(player);
+                    }
                 }
-            }
+            }, player);
         }
     }
 

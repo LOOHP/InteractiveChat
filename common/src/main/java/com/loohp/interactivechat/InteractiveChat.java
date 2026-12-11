@@ -515,7 +515,9 @@ public class InteractiveChat extends JavaPlugin {
             }, 0, 40);
         }
 
-        BiConsumer<String, Inventory> inventoryRemovalListener = (hash, inv) -> closeInventoryViews(inv);
+        BiConsumer<String, Inventory> inventoryRemovalListener = (hash, inv) -> {
+            Scheduler.runTask(InteractiveChat.plugin, () -> closeInventoryViews(inv));
+        };
         itemDisplay.registerRemovalListener(inventoryRemovalListener);
         inventoryDisplay.registerRemovalListener(inventoryRemovalListener);
         inventoryDisplay1Upper.registerRemovalListener(inventoryRemovalListener);

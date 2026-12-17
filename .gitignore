@@ -111,4 +111,3 @@ buildNumber.properties
 # Common working directory
 run/
 .run/
-.vscode/settings.json

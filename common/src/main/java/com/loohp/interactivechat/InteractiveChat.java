@@ -387,13 +387,15 @@ public class InteractiveChat extends JavaPlugin {
 
     public static void closeInventoryViews(Inventory inventory) {
         for (Player player : Bukkit.getOnlinePlayers()) {
-            Inventory topInventory = player.getOpenInventory().getTopInventory();
-            if (topInventory.equals(inventory)) {
-                player.closeInventory();
-                if (InteractiveChat.viewingInv1.remove(player.getUniqueId()) != null) {
-                    InventoryUtils.restorePlayerInventory(player);
+            Scheduler.runTask(plugin, () -> {
+                Inventory topInventory = player.getOpenInventory().getTopInventory();
+                if (topInventory.equals(inventory)) {
+                    player.closeInventory();
+                    if (InteractiveChat.viewingInv1.remove(player.getUniqueId()) != null) {
+                        InventoryUtils.restorePlayerInventory(player);
+                    }
                 }
-            }
+            }, player);
         }
     }
 
@@ -513,9 +515,7 @@ public class InteractiveChat extends JavaPlugin {
             }, 0, 40);
         }
 
-        BiConsumer<String, Inventory> inventoryRemovalListener = (hash, inv) -> {
-            Scheduler.runTask(InteractiveChat.plugin, () -> closeInventoryViews(inv));
-        };
+        BiConsumer<String, Inventory> inventoryRemovalListener = (hash, inv) -> closeInventoryViews(inv);
         itemDisplay.registerRemovalListener(inventoryRemovalListener);
         inventoryDisplay.registerRemovalListener(inventoryRemovalListener);
         inventoryDisplay1Upper.registerRemovalListener(inventoryRemovalListener);

@@ -100,6 +100,7 @@ import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.PlayerHeadItem;
 import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.saveddata.maps.MapDecoration;
 import net.minecraft.world.level.saveddata.maps.MapDecorationType;
@@ -669,8 +670,11 @@ public class V26_3 extends NMSWrapper {
         try {
             if (skull instanceof SkullMeta && ((SkullMeta) skull).hasOwner()) {
                 craftSkullMetaProfileField.setAccessible(true);
-                GameProfile profile = (GameProfile) craftSkullMetaProfileField.get(skull);
-                Collection<Property> textures = profile.properties().get("textures");
+                ResolvableProfile profile = (ResolvableProfile) craftSkullMetaProfileField.get(skull);
+                if (profile == null) {
+                    return null;
+                }
+                Collection<Property> textures = profile.partialProfile().properties().get("textures");
                 if (textures == null || textures.isEmpty()) {
                     return null;
                 }

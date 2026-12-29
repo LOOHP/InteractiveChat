@@ -382,6 +382,18 @@
 			<classifier>all</classifier>
 		</dependency>
 		<dependency>
+			<groupId>com.github.retrooper</groupId>
+			<artifactId>packetevents-api</artifactId>
+			<version>2.15.1</version>
+			<exclusions>
+				<exclusion>
+					<groupId>*</groupId>
+					<artifactId>*</artifactId>
+				</exclusion>
+			</exclusions>
+			<scope>provided</scope>
+		</dependency>
+		<dependency>
 			<groupId>CMIAPI</groupId>
 			<artifactId>CMIAPI</artifactId>
 			<scope>system</scope>

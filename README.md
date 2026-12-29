@@ -36,7 +36,7 @@ Replace `VERSION` with the version number.
 
 ## Dependencies 
 
-- [ProtocolLib](https://www.spigotmc.org/resources/protocollib.1997/)
+- [PacketEvents](https://modrinth.com/plugin/packetevents) (recommended) or [ProtocolLib](https://www.spigotmc.org/resources/protocollib.1997/)
 - [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/)
 - [Vault](https://www.spigotmc.org/resources/vault.34315/)
 

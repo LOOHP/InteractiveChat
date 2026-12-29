@@ -57,6 +57,7 @@ import com.loohp.interactivechat.metrics.Metrics;
 import com.loohp.interactivechat.modules.MentionDisplay;
 import com.loohp.interactivechat.modules.PlayernameDisplay;
 import com.loohp.interactivechat.modules.ProcessExternalMessage;
+import com.loohp.interactivechat.objectholders.AsyncChatSendingExecutor;
 import com.loohp.interactivechat.objectholders.ConcurrentCacheHashMap;
 import com.loohp.interactivechat.objectholders.ICPlaceholder;
 import com.loohp.interactivechat.objectholders.ICPlayer;
@@ -70,6 +71,7 @@ import com.loohp.interactivechat.objectholders.SignedMessageModificationData;
 import com.loohp.interactivechat.objectholders.ValuePairs;
 import com.loohp.interactivechat.placeholderapi.Placeholders;
 import com.loohp.interactivechat.platform.ProtocolPlatform;
+import com.loohp.interactivechat.platform.packetevents.PacketEventsPlatform;
 import com.loohp.interactivechat.platform.protocollib.ProtocolLibPlatform;
 import com.loohp.interactivechat.updater.Updater;
 import com.loohp.interactivechat.utils.InteractiveChatComponentSerializer;
@@ -127,6 +129,7 @@ public class InteractiveChat extends JavaPlugin {
     public static InteractiveChat plugin = null;
 
     private LogFilter logFilter;
+    private AsyncChatSendingExecutor asyncChatSendingExecutor;
 
     public static String exactMinecraftVersion;
     public static MCVersion version;
@@ -459,15 +462,20 @@ public class InteractiveChat extends JavaPlugin {
         // Checks if ProtocolPlatform hasn't been initialised through another plugin
         // Other plugins must do so during onload
         if (protocolPlatform == null) {
-            if (isPluginEnabled("ProtocolLib")) {
-                getServer().getConsoleSender().sendMessage(ChatColor.GREEN + "[InteractiveChat] No custom ProtocolProvider provided, using default ProtocolLib provider.");
+            if (isPluginEnabled("packetevents")) {
+                getServer().getConsoleSender().sendMessage(ChatColor.GREEN + "[InteractiveChat] No custom ProtocolProvider provided, using default PacketEvents provider.");
+                protocolPlatform = new PacketEventsPlatform();
+            } else if (isPluginEnabled("ProtocolLib")) {
+                getServer().getConsoleSender().sendMessage(ChatColor.GREEN + "[InteractiveChat] No custom ProtocolProvider provided, using ProtocolLib provider.");
                 protocolPlatform = new ProtocolLibPlatform();
             } else {
-                throw new IllegalStateException("Attempted to initialise InteractiveChat when no protocol provider was found. Please install ProtocolLib, or the PacketEvents addon at https://github.com/TerraByteDev/InteractiveChat-PacketEvents");
+                throw new IllegalStateException("Attempted to initialise InteractiveChat when no protocol provider was found. Please install PacketEvents (https://modrinth.com/plugin/packetevents) or ProtocolLib");
             }
         } else {
             getServer().getConsoleSender().sendMessage(ChatColor.YELLOW + "[InteractiveChat] Using ProtocolProvider " + protocolPlatform.getClass().getName() + " in " + protocolPlatform.getRegisteredPlugin().getName());
         }
+        // Created here rather than by the first packet, as it schedules tasks and so can't be created while disabling
+        asyncChatSendingExecutor = MessagePacketHandler.getAsyncChatSendingExecutor();
 
         getCommand("interactivechat").setExecutor(new Commands());
 
@@ -732,6 +740,9 @@ public class InteractiveChat extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (protocolPlatform != null) {
+            protocolPlatform.shutdown();
+        }
         if (logFilter != null) {
             try {
                 Logger logger = LogManager.getRootLogger();
@@ -746,9 +757,11 @@ public class InteractiveChat extends JavaPlugin {
         if (nicknameManager != null) {
             nicknameManager.close();
         }
-        try {
-            MessagePacketHandler.getAsyncChatSendingExecutor().close();
-        } catch (Exception ignored) {
+        if (asyncChatSendingExecutor != null) {
+            try {
+                asyncChatSendingExecutor.close();
+            } catch (Exception ignored) {
+            }
         }
         getServer().getConsoleSender().sendMessage(ChatColor.RED + "[InteractiveChat] InteractiveChat has been Disabled!");
     }

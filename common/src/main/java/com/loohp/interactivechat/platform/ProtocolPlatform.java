@@ -48,4 +48,10 @@ public interface ProtocolPlatform<PacketEvent, Packet> {
 
     PlatformPacketCreatorProvider<Packet> getPlatformPacketCreatorProvider();
 
+    /**
+     * Called when InteractiveChat is disabled.
+     */
+    default void shutdown() {
+    }
+
 }

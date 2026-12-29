@@ -25,6 +25,7 @@ softdepend:
   - floodgate
   - Geyser-Spigot
   - ExcellentEnchants
+  - packetevents
   - ProtocolLib
   - CraftEngine
 depend: [PlaceholderAPI, Vault]

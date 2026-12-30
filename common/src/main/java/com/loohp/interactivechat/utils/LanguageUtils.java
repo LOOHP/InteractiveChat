@@ -48,9 +48,12 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStreamReader;
-import java.io.PrintWriter;
+import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -71,6 +74,24 @@ public class LanguageUtils {
     private static final AtomicBoolean lock = new AtomicBoolean(false);
 
     @SuppressWarnings("unchecked")
+    private static boolean needsTranslation(JSONObject hashes, String language, String hash, File target) {
+        Object cached = hashes.get(language);
+        return !target.isFile() || !(cached instanceof JSONObject) || !hash.equals(((JSONObject) cached).get("hash"));
+    }
+
+    private static void saveTranslation(JSONObject hashes, String language, String hash, File target, byte[] bytes) throws IOException {
+        Path staged = Files.createTempFile(target.toPath().getParent(), "translation-", ".tmp");
+        try {
+            Files.write(staged, bytes);
+            Files.move(staged, target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            JSONObject entry = new JSONObject();
+            entry.put("hash", hash);
+            hashes.put(language, entry);
+        } finally {
+            Files.deleteIfExists(staged);
+        }
+    }
+
     public static void loadTranslations(String language) {
         Bukkit.getConsoleSender().sendMessage(ChatColor.GREEN + "[InteractiveChat] Loading languages...");
         Scheduler.runTaskAsynchronously(InteractiveChat.plugin, () -> {
@@ -87,16 +108,17 @@ public class LanguageUtils {
                 File langFileFolder = new File(langFolder, "languages");
                 langFileFolder.mkdirs();
                 File hashFile = new File(langFolder, "hashes.json");
-                if (!hashFile.exists()) {
-                    PrintWriter pw = new PrintWriter(hashFile, "UTF-8");
-                    pw.print("{");
-                    pw.print("}");
-                    pw.flush();
-                    pw.close();
+                JSONObject data = new JSONObject();
+                if (hashFile.isFile()) {
+                    try (InputStreamReader hashStream = new InputStreamReader(Files.newInputStream(hashFile.toPath()), StandardCharsets.UTF_8)) {
+                        Object cached = new JSONParser().parse(hashStream);
+                        if (cached instanceof JSONObject) {
+                            data = (JSONObject) cached;
+                        }
+                    } catch (IOException | org.json.simple.parser.ParseException e) {
+                        e.printStackTrace();
+                    }
                 }
-                InputStreamReader hashStream = new InputStreamReader(new FileInputStream(hashFile), StandardCharsets.UTF_8);
-                JSONObject data = (JSONObject) new JSONParser().parse(hashStream);
-                hashStream.close();
 
                 try {
                     JSONObject manifest = HTTPRequestUtils.getJSONResponse(VERSION_MANIFEST_URL);
@@ -131,25 +153,9 @@ public class LanguageUtils {
                                         if (name.matches("^.*assets/minecraft/lang/en_us.(json|lang)$")) {
                                             String enUsFileHash = HashUtils.createSha1String(new ByteArrayInputStream(currentEntry));
                                             String enUsExtension = name.substring(name.indexOf(".") + 1);
-                                            if (data.containsKey("en_us")) {
-                                                JSONObject values = (JSONObject) data.get("en_us");
-                                                File fileToSave = new File(langFileFolder, "en_us" + "." + enUsExtension);
-                                                if (!values.get("hash").toString().equals(enUsFileHash) || !fileToSave.exists()) {
-                                                    values.put("hash", enUsFileHash);
-                                                    if (fileToSave.exists()) {
-                                                        fileToSave.delete();
-                                                    }
-                                                    FileUtils.copy(new ByteArrayInputStream(currentEntry), fileToSave);
-                                                }
-                                            } else {
-                                                JSONObject values = new JSONObject();
-                                                values.put("hash", enUsFileHash);
-                                                File fileToSave = new File(langFileFolder, "en_us" + "." + enUsExtension);
-                                                if (fileToSave.exists()) {
-                                                    fileToSave.delete();
-                                                }
-                                                FileUtils.copy(new ByteArrayInputStream(currentEntry), fileToSave);
-                                                data.put("en_us", values);
+                                            File fileToSave = new File(langFileFolder, "en_us." + enUsExtension);
+                                            if (needsTranslation(data, "en_us", enUsFileHash, fileToSave)) {
+                                                saveTranslation(data, "en_us", enUsFileHash, fileToSave, currentEntry);
                                             }
                                             zip.close();
                                             break;
@@ -172,29 +178,18 @@ public class LanguageUtils {
                                             String extension = key.substring(key.indexOf(".") + 1);
                                             String hash = ((JSONObject) objects.get(obj.toString())).get("hash").toString();
                                             String fileUrl = RESOURCES_URL + hash.substring(0, 2) + "/" + hash;
-                                            if (data.containsKey(lang)) {
-                                                JSONObject values = (JSONObject) data.get(lang);
-                                                File fileToSave = new File(langFileFolder, lang + "." + extension);
-                                                if (!values.get("hash").toString().equals(hash) || !fileToSave.exists()) {
-                                                    values.put("hash", hash);
-                                                    if (fileToSave.exists()) {
-                                                        fileToSave.delete();
+                                            File fileToSave = new File(langFileFolder, lang + "." + extension);
+                                            if (needsTranslation(data, lang, hash, fileToSave)) {
+                                                try {
+                                                    byte[] bytes = HTTPRequestUtils.download(fileUrl);
+                                                    if (bytes == null) {
+                                                        throw new IOException("Download failed");
                                                     }
-                                                    if (!HTTPRequestUtils.download(fileToSave, fileUrl)) {
-                                                        Bukkit.getConsoleSender().sendMessage(ChatColor.RED + "[InteractiveChat] Unable to download " + key + " from " + fileUrl);
-                                                    }
-                                                }
-                                            } else {
-                                                JSONObject values = new JSONObject();
-                                                values.put("hash", hash);
-                                                File fileToSave = new File(langFileFolder, lang + "." + extension);
-                                                if (fileToSave.exists()) {
-                                                    fileToSave.delete();
-                                                }
-                                                if (!HTTPRequestUtils.download(fileToSave, fileUrl)) {
+                                                    saveTranslation(data, lang, hash, fileToSave, bytes);
+                                                } catch (IOException e) {
                                                     Bukkit.getConsoleSender().sendMessage(ChatColor.RED + "[InteractiveChat] Unable to download " + key + " from " + fileUrl);
+                                                    e.printStackTrace();
                                                 }
-                                                data.put(lang, values);
                                             }
                                         }
                                     }

@@ -440,7 +440,7 @@ public class InteractiveChat extends JavaPlugin {
 
         Metrics metrics = new Metrics(this, BSTATS_PLUGIN_ID);
 
-        exactMinecraftVersion = Bukkit.getVersion().substring(Bukkit.getVersion().indexOf("(") + 5, Bukkit.getVersion().indexOf(")"));
+        exactMinecraftVersion = Bukkit.getVersion().substring(Bukkit.getVersion().indexOf("(") + 5, Bukkit.getVersion().indexOf(")")).split(" ", 2)[0];
         version = MCVersion.resolve();
 
         if (!version.isSupported()) {

@@ -88,7 +88,7 @@ public enum MCVersion {
     }
 
     public static MCVersion fromVersion(String bukkitVersion) {
-        Pattern versionPattern = Pattern.compile("(?i)\\(MC:? ([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)\\)");
+        Pattern versionPattern = Pattern.compile("(?i)\\(MC:? ([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)(?:\\s+[^)]*)?\\)");
         Matcher matcher = versionPattern.matcher(bukkitVersion);
         if (matcher.find()) {
             String minecraftVersion = matcher.group(1);
